@@ -1,7 +1,7 @@
 # AI Candidate Outreach System
 
 <p align="center">
-  <img src="https://coresg-normal.trae.ai/api/ide/v1/text-to-image?prompt=A%20clean%2C%20modern%20n8n%20workflow%20diagram%20with%20nodes%20showing%20AI%20candidate%20outreach%20process%20including%20Google%20Drive%2C%20LinkedIn%20scraping%2C%20AI%20analysis%2C%20and%20email%20sending%2C%20light%20background%2C%20professional&image-size=square-hd" alt="AI Candidate Outreach System" width="400">
+  <img src="./workflow-screenshot.png" alt="AI Candidate Outreach System Workflow" width="800">
 </p>
 
 An n8n workflow that automates the candidate outreach process using AI to analyze resumes, scrape LinkedIn profiles, and send personalized emails.
