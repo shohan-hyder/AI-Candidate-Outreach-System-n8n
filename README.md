@@ -142,7 +142,3 @@ You can customize:
 - **LinkedIn Scraping Fails**: Check your Apify API token and ensure the actor is available
 - **Google Drive Errors**: Verify your OAuth credentials and file permissions
 - **LLM Issues**: Check your Groq API key and rate limits
-
-## License
-
-MIT
