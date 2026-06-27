@@ -1,0 +1,15 @@
+# n8n data (don't commit your local n8n instance data)
+.n8n/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Log files
+*.log

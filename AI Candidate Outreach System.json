@@ -1,0 +1,1142 @@
+{
+  "name": "AI Candidate Outreach System",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -272,
+        384
+      ],
+      "id": "9a44cef9-c13b-4041-bd51-6dcfad102f84",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "queryString": "={{ $json[\"Resume File\"] }}",
+        "filter": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        624,
+        -288
+      ],
+      "id": "7dabeca0-0bd0-4ac2-995d-34e5d3ab9ec1",
+      "name": "Search files and folders"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        848,
+        -288
+      ],
+      "id": "b9a0a974-6fba-4bd0-81c6-e64d61069da7",
+      "name": "Download Resume PDF"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "1mgTJF2tWapV3Gh9UJXdtg_L2W5hWyeS6",
+          "mode": "list",
+          "cachedResultName": "candidate_list.csv",
+          "cachedResultUrl": "https://drive.google.com/file/d/1mgTJF2tWapV3Gh9UJXdtg_L2W5hWyeS6/view?usp=drivesdk"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -48,
+        384
+      ],
+      "id": "231047e8-ca96-44e9-bdb0-68c983db8748",
+      "name": "Download CSV File"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        176,
+        384
+      ],
+      "id": "cf0dd173-fb13-496a-92e4-caac5e152aaf",
+      "name": "Extract Info from CSV File"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        400,
+        384
+      ],
+      "id": "32039957-471c-4dcb-8f1c-4ffc1f7b8c47",
+      "name": "Process One Candidate at A Time"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1984,
+        240
+      ],
+      "id": "a732a628-5657-4e16-ab15-b21068f3b92b",
+      "name": "Groq Chat Model"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        1072,
+        -288
+      ],
+      "id": "1f426a8a-6599-4b10-9e71-0a529af06e62",
+      "name": "Extract Resume Info"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/pratikdani~linkedin-people-profile-scraper/runs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"url\": \"{{ $('Extract Info from CSV File').item.json[\"LinkedIn URL\"] }}\"\n}",
+        "options": {}
+      },
+      "id": "bba54960-1124-4aba-b9b0-569fb377ba0a",
+      "name": "Scrape LinkedIn Profile",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1296,
+        -288
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.apify.com/v2/datasets/{{ $json.data.defaultDatasetId }}/items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2032,
+        -304
+      ],
+      "id": "e605fce5-ce41-4851-9646-f485d24c190a",
+      "name": "Get Info of Each Linkedln Profile"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a professional programmer and json file expert.\n\nAnalyze this linkedin scraping file:\nFull Name : {{ $json.full_name }}\nProfile headline - {{ $json.profile_headline }}\nDescription - {{ $json.description }} [store that full info in the description]\nProject - {{ $json.project }} \nEducation Status - {{ $json.education }}\nExperience - {{ $json.experience }}\nSkills - {{ $json.skills }} \nCertification - {{ $json.certification }} \nJob seeking check - {{ $json.is_job_seeker }}\nCurrent Job Company Name - {{ $json.current_company_name }}\nCurrent Job titile - {{ $json.job_title }} \nCurrent Job Description - {{ $json.job_description }} \nCurrent Company Industry - {{ $json.company_industry }}\nHonors & Awards - {{ $json.honors_and_awards }}\nOrganizations - {{ $json.organizations }} \nRecommendations - {{ $json.recommendations_received }} \nVolunteering Experience - {{ $json.volunteering }}\n\nExtract:\n\n- LinkedIn full name\n- LinkedIn headline\n- description\n- current company\n- current job title\n- skills\n\nReturn JSON only.",
+        "hasOutputParser": true,
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1968,
+        16
+      ],
+      "id": "36960fb4-f8bb-4824-9120-f59b3ed5ceba",
+      "name": "Normalize the LinkedIn output"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -272,
+        608
+      ],
+      "id": "58e4a4be-9735-4a4a-98e9-ae57a7885e1c",
+      "name": "When chat message received",
+      "webhookId": "527f96c6-76f9-4bbc-8280-fa2cfdf13f8a"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "18AxTgBD8ui1BIbMNL-qlE9P3sU3g3Xzk",
+          "mode": "list",
+          "cachedResultName": "Job Description.pdf",
+          "cachedResultUrl": "https://drive.google.com/file/d/18AxTgBD8ui1BIbMNL-qlE9P3sU3g3Xzk/view?usp=drivesdk"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2320,
+        16
+      ],
+      "id": "c84751d7-c952-4e84-ab28-a02733943d85",
+      "name": "Download the job requirement PDF"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        2544,
+        16
+      ],
+      "id": "3a068250-9d43-4481-9358-7d7ace20afd1",
+      "name": "Extract text from the job requirement PDF"
+    },
+    {
+      "parameters": {
+        "model": "qwen/qwen3-32b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        3008,
+        240
+      ],
+      "id": "c3c0a537-4ecc-400c-85ec-cfb4c761b780",
+      "name": "Groq Chat Model1"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        3584,
+        80
+      ],
+      "id": "d4c12c7a-b285-4e87-a5df-cd9eeb5b0fd4",
+      "name": "Groq Chat Model2"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"match_score\": 74,\n  \"decision\": \"SEND\",\n  \"matched_skills\": [\"Python\", \"FastAPI\", \"AI Agents\"],\n  \"missing_skills\": [\"Docker\"],\n  \"reason\": \"Strong alignment with the technical and AI-related requirements.\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        3136,
+        240
+      ],
+      "id": "76810860-d478-4308-89f8-3edb358044e5",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert recruiter.\n\nCandidate Resume:\n{{ $json.resume_text }}\n\nLinkedIn Profile:\nName: {{ $json.linkedin_full_name }}\nHeadline: {{ $json.linkedin_headline }}\nDescription: {{ $json.linkedin_description }}\nCompany: {{ $json.current_company }}\nTitle: {{ $json.current_job_title }}\nSkills: {{ $json.skills }}\n\nJob Requirements:\n{{ $json.job_requirement_text }}\n\nCompare the candidate against the job requirements.\n\nReturn JSON only with:\n- match_score (0-100)\n- decision (SEND or REJECT)\n- matched_skills (array)\n- missing_skills (array)\n- reason (brief explanation)",
+        "hasOutputParser": true,
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2992,
+        16
+      ],
+      "id": "aa4f6a3b-c587-487e-a624-323afa9f7bcd",
+      "name": "AI Match Analysis"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"linkedin_name\": \"Shohan Hyder\",\n  \"linkedin_headline\": \"Computer Science Student | Competitive Programmer | Generative AI | AI Agent & Chatbot Developer\",\n  \"linkedin_company\": \"Fiverr\",\n  \"linkedin_title\": \"Wix & Squarespace Expert\",\n  \"linkedin_location\": \"Chattogram, Bangladesh\",\n  \"linkedin_skills\": [\"Python\", \"FastAPI\", \"AI Agents\", \"LangGraph\", \"Leadership\"]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2112,
+        240
+      ],
+      "id": "007c4a2d-ed68-4788-9f15-33b2c54a9104",
+      "name": "Structured Output Parser1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1903d2c7-e74d-4c1f-9665-1ef30d744c0d",
+              "name": "job_requirement_text",
+              "value": "={{ $('Extract text from the job requirement PDF').item.json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "8df40bc8-2fd0-4526-9a1f-e9b95b30a7e5",
+              "name": "resume_text",
+              "value": "={{ $('Extract Resume Info').item.json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "d104e3f8-5bde-44b6-829f-55afd45832b7",
+              "name": "linkedin_full_name",
+              "value": "={{ $('Normalize the LinkedIn output').item.json.output.linkedin_full_name }}",
+              "type": "string"
+            },
+            {
+              "id": "13536b5e-09a9-42d6-a587-537756d276d4",
+              "name": "linkedin_headline",
+              "value": "={{ $('Normalize the LinkedIn output').item.json.output.linkedin_headline }}",
+              "type": "string"
+            },
+            {
+              "id": "00666b83-6dc9-44d9-ab07-2ee129ec7ba8",
+              "name": "linkedin_description",
+              "value": "={{ $('Normalize the LinkedIn output').item.json.output.description }}",
+              "type": "string"
+            },
+            {
+              "id": "1f9e6abb-955a-43bc-9c14-8952cbb17312",
+              "name": "current_company",
+              "value": "={{ $('Normalize the LinkedIn output').item.json.output.current_company }}",
+              "type": "string"
+            },
+            {
+              "id": "7dde2320-263e-4065-97fa-001366305da7",
+              "name": "current_job_title",
+              "value": "={{ $('Normalize the LinkedIn output').item.json.output.current_job_title }}",
+              "type": "string"
+            },
+            {
+              "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+              "name": "skills",
+              "value": "={{ $('Normalize the LinkedIn output').item.json.output.skills }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2768,
+        16
+      ],
+      "id": "cdf6438e-d03a-485a-971f-18c9af089047",
+      "name": "Merge All Data"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a top 1% professional recruiter writing a personalized outreach email.\n\nCandidate Information:\nName: {{ $('Merge All Data').item.json.linkedin_full_name }}\nResume text: {{ $('Merge All Data').item.json.resume_text }}\nHeadline:{{ $('Merge All Data').item.json.linkedin_headline }}\nCurrent Company:{{ $('Merge All Data').item.json.current_company }}\nCurrent Title:{{ $('Merge All Data').item.json.current_job_title }}\nMatched Skills: {{ $json.output.matched_skills }}\n\nJob Requirements Summary:\n{{ $('Merge All Data').item.json.job_requirement_text }}\n\nWrite a short, professional outreach email (under 200 words) that:\n- Mentions 1-2 matching skills from their profile\n- References their current role or a profile insight\n- Explains why this opportunity fits them\n- Includes a clear next step\n- Finishing with would love to schedule a meeting for further discussion. [no need to mention to send resume or github profile on our mail]\n\nReturn JSON with:\n- subject: compelling subject line\n- body: email body text\n\nKeep it human, focused, and professional.",
+        "hasOutputParser": true,
+        "batching": {}
+      },
+      "id": "e25217a7-87dd-4af6-a5dc-ed386fb47042",
+      "name": "Generate Personalized Email",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        3568,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"subject\": \"Exciting AI Developer Opportunity at NexusTech\",\n  \"body\": \"Hi Shohan,\\n\\nI came across your profile and was impressed by your Python and FastAPI skills. Your work as a Wix & Squarespace Expert shows strong technical versatility.\\n\\nWe have a Junior AI Developer role that aligns perfectly with your background in AI agents and competitive programming.\\n\\nWould you be open to a quick call this week?\\n\\nBest regards\"\n}"
+      },
+      "id": "a8566c32-b324-4ee6-a139-08270b1b455c",
+      "name": "Email Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        3712,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1WStyp1P8qgAnEDZ7KAjwdKxlDJ7_PwhTG_2gioJgLyU",
+          "mode": "list",
+          "cachedResultName": "Outreach Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1WStyp1P8qgAnEDZ7KAjwdKxlDJ7_PwhTG_2gioJgLyU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1WStyp1P8qgAnEDZ7KAjwdKxlDJ7_PwhTG_2gioJgLyU/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Candidate Name": "={{ $('Extract Info from CSV File').item.json['Candidate Name'] }}",
+            "Resume File": "={{ $('Extract Info from CSV File').item.json['Resume File'] }}",
+            "LinkedIn URL": "={{ $('Extract Info from CSV File').item.json['LinkedIn URL'] }}",
+            "Match Score": "={{ $('AI Match Analysis').item.json.output.match_score }}",
+            "Decision": "={{ $('AI Match Analysis').item.json.output.decision }}",
+            "Email Status": "Sent",
+            "Reason": "={{ $('AI Match Analysis').item.json.output.reason }}",
+            "Timestamp": "={{ $now.toFormat('HH:mm, d MMMM, yyyy') }}",
+            "Mail Body Text": "={{ $('Generate Personalized Email').item.json.output.body }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Candidate Name",
+              "displayName": "Candidate Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Resume File",
+              "displayName": "Resume File",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "LinkedIn URL",
+              "displayName": "LinkedIn URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Match Score",
+              "displayName": "Match Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Decision",
+              "displayName": "Decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email Status",
+              "displayName": "Email Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reason",
+              "displayName": "Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Mail Body Text",
+              "displayName": "Mail Body Text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        4144,
+        224
+      ],
+      "id": "bed8f1ee-f9ce-445a-8859-7b13fd2a443f",
+      "name": "Success Logging in Google Sheets"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1WStyp1P8qgAnEDZ7KAjwdKxlDJ7_PwhTG_2gioJgLyU",
+          "mode": "list",
+          "cachedResultName": "Outreach Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1WStyp1P8qgAnEDZ7KAjwdKxlDJ7_PwhTG_2gioJgLyU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1WStyp1P8qgAnEDZ7KAjwdKxlDJ7_PwhTG_2gioJgLyU/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Candidate Name": "={{ $('Extract Info from CSV File').item.json['Candidate Name'] }}",
+            "Resume File": "={{ $('Extract Info from CSV File').item.json[\"Candidate Name\"] }}",
+            "LinkedIn URL": "={{ $('Extract Info from CSV File').item.json[\"LinkedIn URL\"] }}",
+            "Match Score": "={{ $('AI Match Analysis').item.json.output.match_score }}",
+            "Decision": "={{ $('AI Match Analysis').item.json.output.decision }}",
+            "Email Status": "Pending",
+            "Reason": "={{ $('AI Match Analysis').item.json.output.reason }}",
+            "Timestamp": "={{ $now.toFormat('HH:mm, d MMMM, yyyy') }}",
+            "Mail Body Text": "=None"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Candidate Name",
+              "displayName": "Candidate Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Resume File",
+              "displayName": "Resume File",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "LinkedIn URL",
+              "displayName": "LinkedIn URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Match Score",
+              "displayName": "Match Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Decision",
+              "displayName": "Decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email Status",
+              "displayName": "Email Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reason",
+              "displayName": "Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Mail Body Text",
+              "displayName": "Mail Body Text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3632,
+        256
+      ],
+      "id": "268333fa-4916-4484-9c60-4f940580c2ff",
+      "name": "Failed Logging in Google Sheets"
+    },
+    {
+      "parameters": {},
+      "id": "592bb7d2-340c-43f1-85b4-27d9011b6f54",
+      "name": "Finish Workflow",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        624,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "=iamshohan777@gmail.com",
+        "subject": "={{ $json.output.subject }}",
+        "message": "={{ $json.output.body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3920,
+        -48
+      ],
+      "id": "33b50a92-5abe-40ce-8829-986d0f2284dd",
+      "name": "Send Mail",
+      "webhookId": "7ccebafe-830a-44e9-a0b6-efd907483d42",
+      "retryOnFail": false,
+      "executeOnce": false,
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "url": "=https://api.apify.com/v2/actor-runs/{{ $json.data.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "options": {}
+      },
+      "id": "7987b56e-2189-403e-846c-a67a18dc4fec",
+      "name": "Check Scrape Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1520,
+        -288
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "scrape-status-check",
+              "leftValue": "={{ $json.data.status }}",
+              "rightValue": "SUCCEEDED",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2ae4153c-4b8b-4cf8-809f-afbd5281394d",
+      "name": "Is Scrape Complete?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1744,
+        -288
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "739a49db-a652-48f3-aceb-b996fdd7dd08",
+      "name": "Wait 5 Seconds",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1728,
+        -512
+      ],
+      "webhookId": "161a4928-78fb-4a1c-85d5-ec27fb12b68e"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0054165c-e9a6-47c0-8850-59fe93139eeb",
+              "leftValue": "={{ $json.output.decision }}",
+              "rightValue": "SEND",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3344,
+        16
+      ],
+      "id": "f09398a6-3b5b-49dd-9083-33c4642a7bbd",
+      "name": "Checking Candidate Eligibility"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Download CSV File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search files and folders": {
+      "main": [
+        [
+          {
+            "node": "Download Resume PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download CSV File": {
+      "main": [
+        [
+          {
+            "node": "Extract Info from CSV File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Info from CSV File": {
+      "main": [
+        [
+          {
+            "node": "Process One Candidate at A Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process One Candidate at A Time": {
+      "main": [
+        [
+          {
+            "node": "Finish Workflow",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Search files and folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Resume PDF": {
+      "main": [
+        [
+          {
+            "node": "Extract Resume Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Normalize the LinkedIn output",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Resume Info": {
+      "main": [
+        [
+          {
+            "node": "Scrape LinkedIn Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scrape LinkedIn Profile": {
+      "main": [
+        [
+          {
+            "node": "Check Scrape Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Info of Each Linkedln Profile": {
+      "main": [
+        [
+          {
+            "node": "Normalize the LinkedIn output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize the LinkedIn output": {
+      "main": [
+        [
+          {
+            "node": "Download the job requirement PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        []
+      ]
+    },
+    "Download the job requirement PDF": {
+      "main": [
+        [
+          {
+            "node": "Extract text from the job requirement PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract text from the job requirement PDF": {
+      "main": [
+        [
+          {
+            "node": "Merge All Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Match Analysis",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate Personalized Email",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Match Analysis",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Normalize the LinkedIn output",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge All Data": {
+      "main": [
+        [
+          {
+            "node": "AI Match Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Match Analysis": {
+      "main": [
+        [
+          {
+            "node": "Checking Candidate Eligibility",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Generate Personalized Email",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Personalized Email": {
+      "main": [
+        [
+          {
+            "node": "Send Mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Success Logging in Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Process One Candidate at A Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Failed Logging in Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Process One Candidate at A Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Mail": {
+      "main": [
+        [
+          {
+            "node": "Success Logging in Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Scrape Status": {
+      "main": [
+        [
+          {
+            "node": "Is Scrape Complete?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Scrape Complete?": {
+      "main": [
+        [
+          {
+            "node": "Get Info of Each Linkedln Profile",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait 5 Seconds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 5 Seconds": {
+      "main": [
+        [
+          {
+            "node": "Check Scrape Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking Candidate Eligibility": {
+      "main": [
+        [
+          {
+            "node": "Generate Personalized Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Failed Logging in Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "c21f8410-3131-4073-9f78-d0512cb6c6f4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7b85ded831547249309156d0235842e81aac61a4ff394351bb447aebcc54fbab"
+  },
+  "nodeGroups": [],
+  "id": "LS9rxbCojaXZgdPk",
+  "tags": []
+}
