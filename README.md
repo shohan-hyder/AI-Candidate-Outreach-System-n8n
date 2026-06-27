@@ -1,5 +1,9 @@
 # AI Candidate Outreach System
 
+<p align="center">
+  <img src="https://coresg-normal.trae.ai/api/ide/v1/text-to-image?prompt=A%20clean%2C%20modern%20n8n%20workflow%20diagram%20with%20nodes%20showing%20AI%20candidate%20outreach%20process%20including%20Google%20Drive%2C%20LinkedIn%20scraping%2C%20AI%20analysis%2C%20and%20email%20sending%2C%20light%20background%2C%20professional&image-size=square-hd" alt="AI Candidate Outreach System" width="400">
+</p>
+
 An n8n workflow that automates the candidate outreach process using AI to analyze resumes, scrape LinkedIn profiles, and send personalized emails.
 
 ## Features
@@ -10,6 +14,42 @@ An n8n workflow that automates the candidate outreach process using AI to analyz
 - **Personalized Emails**: Generates customized outreach emails
 - **Google Sheets Logging**: Tracks all outreach attempts and decisions
 - **Gmail Integration**: Sends emails directly from your Gmail account
+
+## Workflow Flow Diagram
+
+```mermaid
+graph TD
+    A[Manual Trigger] --> B[Download CSV File<br>from Google Drive]
+    B --> C[Extract Info from CSV]
+    C --> D[Process One Candidate<br>at a Time]
+    
+    D --> E[Search for Resume<br>in Google Drive]
+    E --> F[Download Resume PDF]
+    F --> G[Extract Resume Text]
+    G --> H[Scrape LinkedIn Profile<br>via Apify]
+    
+    H --> I[Check Scrape Status]
+    I -->|Succeeded| J[Get LinkedIn Data]
+    I -->|Pending| K[Wait 5 Seconds]
+    K --> I
+    
+    J --> L[Normalize LinkedIn Data<br>with LLM]
+    L --> M[Download Job Description<br>from Google Drive]
+    M --> N[Extract Job Description Text]
+    
+    N --> O[Merge All Data]
+    O --> P[AI Match Analysis<br>Score Candidate]
+    P --> Q{Decision:<br>Send Email?}
+    
+    Q -->|Yes| R[Generate Personalized Email]
+    Q -->|No| S[Log Failed Attempt<br>to Google Sheets]
+    
+    R --> T[Send Email via Gmail]
+    T --> U[Log Success<br>to Google Sheets]
+    
+    U --> D
+    S --> D
+```
 
 ## Prerequisites
 
